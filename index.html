@@ -51,7 +51,7 @@ button.add{font:inherit;font-weight:600;background:var(--accent);color:#fff;bord
 .top.s .sbox input{visibility:visible}
 .top.s h1{flex:none;white-space:nowrap;margin-inline-end:5px}
 .top.s .tools{flex:1;min-width:0}
-#cats{display:flex;gap:8px;overflow-x:auto;margin-top:16px;padding-bottom:14px;margin-bottom:-14px;scrollbar-width:none}
+#cats{display:flex;gap:8px;overflow-x:auto;margin-top:16px;padding-bottom:14px;margin-bottom:-14px;scrollbar-width:none;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
 #cats::-webkit-scrollbar{display:none}
 #cats[hidden]{display:none}
 #cats .chip{padding-top:1px}
@@ -98,12 +98,16 @@ button.add{font:inherit;font-weight:600;background:var(--accent);color:#fff;bord
 .sw{-webkit-touch-callout:none}
 .sw{position:relative;border-radius:14px;overflow:hidden}
 .sw.pg{display:none}
-.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin:10.75px 0 0}
-body.paged .wrap{padding-bottom:0}
+.pager{display:flex;align-items:center;justify-content:center;height:40px;margin:10.75px 0 0}
+.pager .dots{display:flex;align-items:center;flex:none}
+.pager .pz{flex:1;width:auto;min-width:0;border-radius:10px}
+.pager .pz::before{display:none}
 .pager[hidden]{display:none}
-.pager button{width:44px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer}
-.pager button:disabled{opacity:.35;cursor:default}
-.pager span{min-width:44px;text-align:center;color:var(--muted);font-size:14px}
+.pager button{width:22px;height:40px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pager button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.5;transition:width .2s}
+.pager button.on{width:38px}
+.pager button.on::before{width:24px;border-radius:999px;background:var(--accent);opacity:1}
+body.paged .wrap{padding-bottom:0}
 .sw .bg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;color:#fff;font-weight:700}
 .sw .item{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -149,7 +153,7 @@ button.cancel{font:inherit;font-weight:600;height:46px;color:var(--text);backgro
   </div>
   <div id="cats" hidden></div>
   <div class="list" id="list"></div>
-  <div class="pager" id="pager" hidden><button id="pgPrev" type="button" aria-label="السابق"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><span id="pgLbl" dir="rtl"></span><button id="pgNext" type="button" aria-label="التالي"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+  <div class="pager" id="pager" hidden></div>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -272,7 +276,7 @@ function placePager(){
   if(pager.hidden)return;
   pager.style.marginTop='10.75px';
   const R=document.documentElement.clientHeight-(listEl.getBoundingClientRect().bottom+window.scrollY);
-  pager.style.marginTop=Math.max(10.75,(R-34)/2)+'px';
+  pager.style.marginTop=Math.max(10.75,(R-40)/2)+'px';
 }
 window.addEventListener('resize',()=>{placePager();syncLock()});
 window.addEventListener('load',()=>{placePager();syncLock()});
@@ -376,10 +380,10 @@ try{const v=JSON.parse(localStorage.getItem(CKEY)||'[]');if(Array.isArray(v))cat
 const saveCatOrder=()=>{try{localStorage.setItem(CKEY,JSON.stringify(catOrder))}catch(e){}};
 const getCats=()=>{const all=[...new Set(items.map(i=>i.cat).filter(Boolean))];return [...catOrder.filter(c=>all.includes(c)),...all.filter(c=>!catOrder.includes(c))]};
 function renderCats(){
-  const el=$('cats'),cats=getCats();
+  const el=document.getElementById('cats'),cats=getCats();
   if(!cats.length){el.hidden=true;el.innerHTML='';curCat='';return}
   if(curCat&&!cats.includes(curCat))curCat='';
-  el.hidden=false;el.innerHTML='';
+  const sl=el.scrollLeft;el.hidden=false;el.innerHTML='';
   [''].concat(cats).forEach(c=>{
     const b=document.createElement('button');
     b.className='chip'+(c===curCat?' on':'');
@@ -388,7 +392,48 @@ function renderCats(){
     b._cat=c;if(c)attachChipDrag(b,el);
     el.appendChild(b);
   });
+  fitCats(el);el.scrollLeft=sl;updFade(el);
 }
+function updFade(el){
+  if(!el.children.length)return;
+  const cr=el.getBoundingClientRect(),g=catGroups(el),cur=Math.abs(el.scrollLeft);
+  let k=0,bd=1e9;g.starts.forEach((t,i)=>{const d=Math.abs(t-cur);if(d<bd){bd=d;k=i}});
+  const gr=g.groups[k];
+  [...el.children].forEach((c,i)=>{
+    const r=c.getBoundingClientRect(),ok=dragActive||(i>=gr.a&&i<=gr.b&&r.left>=cr.left-1.5&&r.right<=cr.right+1.5);
+    c.style.opacity=ok?'':'0';c.style.pointerEvents=ok?'':'none';
+  });
+}
+function alignCats(el){
+  if(dragActive||!el.children.length)return;
+  const g=catGroups(el),max=el.scrollWidth-g.W,cur=Math.abs(el.scrollLeft);
+  let best=0,bd=1e9;
+  g.starts.forEach(t=>{t=Math.min(t,max);const d=Math.abs(t-cur);if(d<bd){bd=d;best=t}});
+  if(bd>=1)el.scrollTo({left:(g.cs.direction==='rtl'?-1:1)*best,behavior:'smooth'});
+}
+function catGroups(el){
+  const ch=[...el.children],cs=getComputedStyle(el),gap=parseFloat(cs.columnGap)||8,W=el.clientWidth;
+  let acc=0;const pos=ch.map(c=>{const p=acc;acc+=c.offsetWidth+gap;return p});
+  const groups=[];let gs=0,end=0,ga=0;
+  ch.forEach((c,i)=>{const w=c.offsetWidth;if(pos[i]>gs&&pos[i]+w-gs>W+0.5){groups.push({s:gs,e:end,a:ga,b:i-1});gs=pos[i];ga=i}end=pos[i]+w});
+  if(ch.length)groups.push({s:gs,e:end,a:ga,b:ch.length-1});
+  const sp=g=>Math.max(0,(W-(g.e-g.s))/2);
+  const P0=groups.length?sp(groups[0]):0,PE=groups.length?sp(groups[groups.length-1]):0;
+  const starts=groups.map(g=>Math.max(0,g.s+P0-sp(g)));
+  return{starts,groups,P0,PE,total:Math.max(0,acc-gap),W,cs};
+}
+function fitCats(el){
+  el.style.paddingInlineStart='0px';el.style.paddingInlineEnd='0px';
+  if(!el.children.length)return;
+  const g=catGroups(el);
+  el.style.paddingInlineStart=g.P0+'px';
+  el.style.paddingInlineEnd=g.PE+'px';
+}
+document.getElementById('cats').addEventListener('scroll',()=>{
+  const el=document.getElementById('cats');updFade(el);
+  clearTimeout(alignCats._t);alignCats._t=setTimeout(()=>alignCats(el),120);
+},{passive:true});
+window.addEventListener('resize',()=>{const el=document.getElementById('cats');fitCats(el);updFade(el)});
 const norm=t=>String(t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 $('q').addEventListener('input',()=>render());
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('q').blur()}});
@@ -446,7 +491,18 @@ function render(){
     attachSwipe(el,bg,it);
   });
   pager.hidden=pages<=1;document.body.classList.toggle('paged',pages>1);
-  $('pgLbl').textContent=(page+1)+' / '+pages;
+  pager.innerHTML='';
+  const dots=document.createElement('div');dots.className='dots';
+  const goPage=n=>{if(n>=0&&n<pages&&n!==page){page=n;render();window.scrollTo(0,0)}};
+  const zone=d=>{const zb=document.createElement('button');zb.className='pz';zb.setAttribute('aria-label',d<0?'السابق':'التالي');zb.onclick=()=>goPage(page+d);return zb};
+  let pa=0,pe=pages-1;
+  if(pages>9){pa=Math.max(0,Math.min(page-4,pages-9));pe=pa+8}
+  for(let k=pa;k<=pe;k++){
+    const db=document.createElement('button');db.className=k===page?'on':'';db.setAttribute('aria-label','صفحة '+(k+1));
+    db.onclick=()=>goPage(k);
+    dots.appendChild(db);
+  }
+  pager.append(zone(-1),dots,zone(1));
   listEl.style.minHeight='';
   if(pages>1){
     const vis=[...listEl.children].filter(x=>x._it&&!x.classList.contains('pg'));
@@ -459,8 +515,6 @@ function render(){
   placePager();
   syncLock();
 }
-$('pgPrev').onclick=()=>{if(page>0){page--;render();window.scrollTo(0,0)}};
-$('pgNext').onclick=()=>{if(page<pageCount-1){page++;render();window.scrollTo(0,0)}};
 
 $('val').addEventListener('input',()=>markAr($('val')));
 $('addBtn').onclick=()=>{
@@ -681,7 +735,7 @@ function attachChipDrag(b,box){
     active=false;
     if(drag){
       drag=false;dragActive=false;
-      b.classList.remove('drag');b.style.transform='';
+      b.classList.remove('drag');b.style.transform='';updFade(box);
       catOrder=[...box.children].map(x=>x._cat).filter(Boolean);
       saveCatOrder();
       chipSwiped=true;setTimeout(()=>{chipSwiped=false},300);
