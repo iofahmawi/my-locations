@@ -1,4 +1,4 @@
-const CACHE = 'locations-v1';
+const CACHE = 'locations-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-1440.png'];
 
 self.addEventListener('install', e => {
