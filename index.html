@@ -113,8 +113,10 @@ button.add{font:inherit;font-weight:600;background:var(--accent);color:#fff;bord
 .sheetm .box p.sn[hidden]{display:none}
 .sheetm .sr{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:6px 14px;font:inherit;font-size:16px;font-weight:500;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:12px;cursor:pointer}
 .sheetm .sr[hidden]{display:none}
-.sheetm .sr:active{opacity:.55}
+.sheetm button.sr:active{opacity:.55}
+.sheetm div.sr{cursor:default}
 .sheetm .sr>span:last-child{direction:ltr;overflow-wrap:anywhere}
+.sheetm #sCat>span:last-child{direction:rtl;min-width:0}
 .sheetm .box .btns{margin-top:2px}
 .sheetm .btns button{height:46px}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
@@ -165,6 +167,7 @@ button.cancel{font:inherit;font-weight:600;height:46px;color:var(--text);backgro
     <p class="sn" id="sNote"></p>
     <button type="button" class="sr" id="sDist" aria-label="اتجاهات"></button>
     <button type="button" class="sr" id="sFare" aria-label="رمز العملة"></button>
+    <div class="sr" id="sCat"></div>
     <div class="btns"><button class="cancel" id="sCopy"></button><button class="add" id="sMap"></button></div>
   </div>
 </div>
@@ -493,6 +496,7 @@ function fillS(it){
   $('sName').textContent=it.name;
   const nt=$('sNote');nt.hidden=!it.note;nt.textContent=it.note||'';
   const hk=it.km!=null,fe=hk?fareFor(it.km):null;
+  $('sCat').hidden=!it.cat;if(it.cat)sRow($('sCat'),'التصنيف',it.cat);
   $('sDist').hidden=!hk;if(hk)sRow($('sDist'),'المسافة',it.km+' km');
   $('sFare').hidden=fe===null;if(fe!==null)sRow($('sFare'),'رسوم التوصيل',fmtMoney(fe)+' '+(fare.cur||'JD'));
 }
